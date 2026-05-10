@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BedRock Real Estate Partners — Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #1a1a1a; }
+
+    .hdr { background: #1F4E78; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .hdr-title { font-size: 16px; font-weight: 500; }
+    .hdr-sub { font-size: 11px; color: #9dc3e6; }
+    .hdr-right { text-align: right; }
+
+    .kpi-row { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); border-bottom: 0.5px solid #e0e0e0; background: #fff; }
+    .kpi { padding: 12px 14px; border-right: 0.5px solid #e0e0e0; }
+    .kpi:last-child { border-right: none; }
+    .kpi-label { font-size: 10px; color: #666; margin-bottom: 4px; }
+    .kpi-value { font-size: 20px; font-weight: 500; }
+    .kpi-sub { font-size: 10px; color: #999; margin-top: 3px; }
+
+    .accordion { border-bottom: 0.5px solid #e0e0e0; }
+    .acc-header { background: #17365D; color: #fff; padding: 0; cursor: pointer; display: flex; align-items: stretch; user-select: none; }
+    .acc-header:hover { background: #1a3f6b; }
+    .acc-summary { flex: 1; display: grid; grid-template-columns: 2fr repeat(3, 1fr); align-items: center; padding: 10px 16px; gap: 8px; }
+    .acc-title { font-size: 12px; font-weight: 500; }
+    .acc-stat { text-align: right; }
+    .acc-stat-label { font-size: 9px; color: #9dc3e6; }
+    .acc-stat-value { font-size: 13px; font-weight: 500; }
+    .acc-stat-value.red { color: #f4a89a; }
+    .acc-stat-value.green { color: #90d4a0; }
+    .acc-toggle { display: flex; align-items: center; justify-content: center; width: 40px; border-left: 0.5px solid rgba(255,255,255,0.15); font-size: 14px; transition: transform 0.2s; }
+    .acc-toggle.open { transform: rotate(180deg); }
+    .acc-body { display: none; background: #fff; }
+    .acc-body.open { display: block; }
+
+    .sub-bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 0.5px solid #e0e0e0; border-top: 2px solid transparent; }
+    .sub-bar.unpaid { background: #FEF3F2; border-top-color: #c0392b; }
+    .sub-bar.paid { background: #F0FAF4; border-top-color: #3a7d44; }
+    .sub-bar-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .sub-bar.unpaid .sub-bar-icon { background: #FCE4D6; color: #c0392b; }
+    .sub-bar.paid .sub-bar-icon { background: #D4EDDA; color: #3a7d44; }
+    .sub-bar-text { flex: 1; }
+    .sub-bar-title { font-size: 12px; font-weight: 500; }
+    .sub-bar.unpaid .sub-bar-title { color: #7B2000; }
+    .sub-bar.paid .sub-bar-title { color: #2A5200; }
+    .sub-bar-count { font-size: 10px; margin-top: 1px; }
+    .sub-bar.unpaid .sub-bar-count { color: #c0392b; }
+    .sub-bar.paid .sub-bar-count { color: #3a7d44; }
+    .sub-bar-total { font-size: 15px; font-weight: 500; }
+    .sub-bar.unpaid .sub-bar-total { color: #c0392b; }
+    .sub-bar.paid .sub-bar-total { color: #3a7d44; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    thead tr { background: #1F4E78; color: #fff; }
+    thead th { padding: 7px 10px; text-align: left; font-weight: 500; border-right: 0.5px solid rgba(255,255,255,0.12); white-space: nowrap; }
+    thead th:last-child { border-right: none; }
+    tbody tr { border-bottom: 0.5px solid #e0e0e0; }
+    tbody tr:nth-child(even) { background: #fafafa; }
+    tbody tr:hover { background: #f0f4f8; }
+    tbody td { padding: 6px 10px; vertical-align: middle; }
+    tbody tr.total-row td { font-weight: 500; background: #f0f0f0; }
+    .tbl-wrap { overflow-x: auto; }
+
+    .pill { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 10px; font-weight: 500; }
+    .pill-red { background: #FCE4D6; color: #7B2000; }
+    .pill-amber { background: #FFF2CC; color: #7B5800; }
+    .pill-green { background: #EAF3DE; color: #2A5200; }
+    .flag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 500; background: #F7C1C1; color: #501313; margin-left: 5px; }
+
+    .bar-track { background: #e0e0e0; border-radius: 2px; height: 5px; width: 100%; margin-top: 3px; }
+    .bar-fill { background: #1F4E78; border-radius: 2px; height: 5px; }
+    .pct { font-size: 10px; color: #666; }
+    .apr-val { font-size: 10px; color: #999; }
+    .muted { color: #999; }
+
+    .bottom-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); border-top: 2px solid #17365D; background: #fff; }
+    .bottom-col:first-child { border-right: 0.5px solid #e0e0e0; }
+    .bottom-col-header { background: #17365D; color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 8px; }
+    .bottom-col-header-icon { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .actions-icon { background: #F4B183; color: #7B2000; }
+    .notes-icon { background: #9dc3e6; color: #0C447C; }
+    .bottom-col-title { font-size: 12px; font-weight: 500; }
+    .bottom-col-subtitle { font-size: 10px; color: #9dc3e6; margin-top: 1px; }
+    .item-list { padding: 10px 16px; min-height: 120px; }
+    .item-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+    .item-num { font-size: 11px; font-weight: 500; color: #666; min-width: 16px; padding-top: 6px; }
+    .item-input { flex: 1; font-size: 11px; color: #1a1a1a; border: 0.5px solid #e0e0e0; border-radius: 4px; padding: 5px 8px; background: #fff; font-family: inherit; resize: none; line-height: 1.4; min-height: 30px; overflow: hidden; }
+    .item-input:focus { outline: none; border-color: #1F4E78; }
+    .item-input::placeholder { color: #bbb; }
+    .item-delete { background: none; border: none; cursor: pointer; color: #bbb; font-size: 14px; padding: 4px; border-radius: 3px; line-height: 1; flex-shrink: 0; margin-top: 3px; }
+    .item-delete:hover { color: #c0392b; background: #FCE4D6; }
+    .add-btn { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #1F4E78; background: none; border: 0.5px dashed #ccc; border-radius: 4px; padding: 5px 10px; cursor: pointer; width: 100%; margin: 4px 0 10px; font-family: inherit; }
+    .add-btn:hover { background: #f0f4f8; border-color: #1F4E78; }
+    .saved-indicator { font-size: 10px; color: #999; padding: 0 16px 8px; min-height: 20px; }
+
+    .refresh-banner { background: #FFF8E1; border-bottom: 0.5px solid #FFE082; padding: 8px 20px; font-size: 11px; color: #7B5800; display: none; }
+    .refresh-banner.visible { display: flex; align-items: center; justify-content: space-between; }
+    .refresh-btn { background: #1F4E78; color: #fff; border: none; border-radius: 4px; padding: 4px 12px; font-size: 11px; cursor: pointer; font-family: inherit; }
+    .refresh-btn:hover { background: #17365D; }
+  </style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="hdr-title">BedRock Real Estate Partners — Operations Dashboard</div>
+    <div class="hdr-sub" id="last-updated">Data as of May 9, 2026 · Source: QuickBooks Online exports</div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-sub">Public link · No login required</div>
+    <div class="hdr-sub" style="margin-top:2px;" id="data-status">Live data</div>
+  </div>
+</div>
+
+<div class="refresh-banner" id="refresh-banner">
+  <span>New files detected in OneDrive. Dashboard may be out of date.</span>
+  <button class="refresh-btn" onclick="location.reload()">Refresh now</button>
+</div>
+
+<!-- KPI ROW — values injected by server -->
+<div class="kpi-row">
+  <div class="kpi">
+    <div class="kpi-label">Fees Collected (Q2 2026)</div>
+    <div class="kpi-value" style="color:#3a7d44;" id="kpi-fees-collected">$185,460</div>
+    <div class="kpi-sub">Asset mgmt + commitment fees</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Fees Outstanding</div>
+    <div class="kpi-value" style="color:#c0392b;" id="kpi-fees-outstanding">$357,126</div>
+    <div class="kpi-sub" id="kpi-fees-outstanding-sub">12 investors · A/R aging</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Fee Collection Rate</div>
+    <div class="kpi-value" id="kpi-collection-rate">34.2%</div>
+    <div class="kpi-sub">of total billed this quarter</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Capital Call Outstanding</div>
+    <div class="kpi-value" style="color:#c0392b;" id="kpi-capital-outstanding">$33,588</div>
+    <div class="kpi-sub" id="kpi-capital-sub">7 investors · Call #15 due 5/1</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Property Income (YTD)</div>
+    <div class="kpi-value" id="kpi-ytd-income">$751,892</div>
+    <div class="kpi-sub" id="kpi-ytd-sub">11 properties · Jan–Apr 2026</div>
+  </div>
+</div>
+
+<!-- INVESTOR FEES ACCORDION -->
+<div class="accordion">
+  <div class="acc-header" onclick="toggle('fees')">
+    <div class="acc-summary">
+      <div class="acc-title">Investor Fees</div>
+      <div class="acc-stat"><div class="acc-stat-label">Collected</div><div class="acc-stat-value green" id="acc-fees-collected">$185,460</div></div>
+      <div class="acc-stat"><div class="acc-stat-label">Outstanding</div><div class="acc-stat-value red" id="acc-fees-outstanding">$357,126</div></div>
+      <div class="acc-stat"><div class="acc-stat-label">Collection rate</div><div class="acc-stat-value" id="acc-fees-rate">34.2%</div></div>
+    </div>
+    <div class="acc-toggle" id="fees-icon">▾</div>
+  </div>
+  <div class="acc-body" id="fees-body">
+    <div class="sub-bar unpaid">
+      <div class="sub-bar-icon">✕</div>
+      <div class="sub-bar-text">
+        <div class="sub-bar-title">Unpaid — A/R Aging</div>
+        <div class="sub-bar-count" id="fees-unpaid-count">12 investors with outstanding balances</div>
+      </div>
+      <div class="sub-bar-total" id="fees-unpaid-total">$357,126</div>
+    </div>
+    <div class="tbl-wrap">
+      <!-- Populated by server via data injection or fetch -->
+      <table id="fees-unpaid-table">
+        <thead><tr><th style="width:42%">Investor</th><th>1–30 Days</th><th>91+ Days</th><th>Total Owed</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Moore Real Estate Holdings, LLC<span class="flag">⚠ also owes cap call</span></td><td>$67,247</td><td>$59,471</td><td style="font-weight:500;">$126,718</td><td><span class="pill pill-red">Past due</span></td></tr>
+          <tr><td>Flatbush/Feeder B</td><td>$8,497</td><td>$56,359</td><td style="font-weight:500;">$64,856</td><td><span class="pill pill-red">Past due</span></td></tr>
+          <tr><td>Flatbush/Feeder A</td><td>$8,093</td><td>$36,962</td><td style="font-weight:500;">$45,055</td><td><span class="pill pill-red">Past due</span></td></tr>
+          <tr><td>Hirakawa-Lateral Fountain Street 1 LLC</td><td>$36,593</td><td>—</td><td style="font-weight:500;">$36,593</td><td><span class="pill pill-amber">1–30 days</span></td></tr>
+          <tr><td>Lisa Goldenberg Barse Trust DTD 10/23/2012</td><td>$5,231</td><td>$22,022</td><td style="font-weight:500;">$27,253</td><td><span class="pill pill-red">Past due</span></td></tr>
+          <tr><td>Franklin Feeder</td><td>$2,236</td><td>$21,742</td><td style="font-weight:500;">$23,978</td><td><span class="pill pill-red">Past due</span></td></tr>
+          <tr><td>JD Capital</td><td>—</td><td>$15,375</td><td style="font-weight:500;">$15,375</td><td><span class="pill pill-red">Past due</span></td></tr>
+          <tr><td>Pincus Capital Real Assets LLC<span class="flag">⚠ also owes cap call</span></td><td>—</td><td>—</td><td style="font-weight:500;">—</td><td><span class="pill pill-amber">verify</span></td></tr>
+          <tr><td>PP CBD 3, LLC</td><td>$5,018</td><td>$5,445</td><td style="font-weight:500;">$10,463</td><td><span class="pill pill-red">Past due</span></td></tr>
+          <tr><td>Manhattan Hospitality Associates LLC</td><td>$1,116</td><td>$1,116</td><td style="font-weight:500;">$2,232</td><td><span class="pill pill-red">Past due</span></td></tr>
+          <tr><td>PP Watermark Court Square, LLC</td><td>$3,711</td><td>—</td><td style="font-weight:500;">$3,711</td><td><span class="pill pill-amber">1–30 days</span></td></tr>
+          <tr><td>Christopher Shackelton</td><td>$893</td><td>—</td><td style="font-weight:500;">$893</td><td><span class="pill pill-amber">1–30 days</span></td></tr>
+          <tr class="total-row"><td>TOTAL OUTSTANDING</td><td>$138,635</td><td>$218,491</td><td>$357,126</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sub-bar paid">
+      <div class="sub-bar-icon">✓</div>
+      <div class="sub-bar-text">
+        <div class="sub-bar-title">Paid — Q2 2026</div>
+        <div class="sub-bar-count" id="fees-paid-count">26 investors with collected fees</div>
+      </div>
+      <div class="sub-bar-total" id="fees-paid-total">$185,460</div>
+    </div>
+    <div class="tbl-wrap">
+      <table id="fees-paid-table">
+        <thead><tr><th style="width:70%">Investor</th><th>Collected</th></tr></thead>
+        <tbody>
+          <tr><td>Ashforth Companies</td><td>$47,521</td></tr>
+          <tr><td>CCM MF1, LLC</td><td>$43,972</td></tr>
+          <tr><td>Pincus Capital Real Assets LLC</td><td>$20,518</td></tr>
+          <tr><td>Acadia Woods Partners, LLC</td><td>$13,326</td></tr>
+          <tr><td>Europe Trust</td><td>$11,514</td></tr>
+          <tr><td>John F. Megrue Jr.</td><td>$9,306</td></tr>
+          <tr><td>Robert A. Samit Family Trust</td><td>$7,752</td></tr>
+          <tr><td>Cohn/Zeke</td><td>$5,865</td></tr>
+          <tr><td>Bart McDade</td><td>$4,462</td></tr>
+          <tr><td class="muted">+ 17 more investors</td><td class="muted">$21,224</td></tr>
+          <tr class="total-row"><td>TOTAL COLLECTED</td><td>$185,460</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- CAPITAL CALLS ACCORDION -->
+<div class="accordion">
+  <div class="acc-header" onclick="toggle('capex')">
+    <div class="acc-summary">
+      <div class="acc-title">Capital Call #15 — Fountain Street (Due 5/1/2026)</div>
+      <div class="acc-stat"><div class="acc-stat-label">Total called</div><div class="acc-stat-value" id="acc-cap-total">$48,848</div></div>
+      <div class="acc-stat"><div class="acc-stat-label">Outstanding</div><div class="acc-stat-value red" id="acc-cap-outstanding">$33,588</div></div>
+      <div class="acc-stat"><div class="acc-stat-label">Funded</div><div class="acc-stat-value green" id="acc-cap-funded">30.5%</div></div>
+    </div>
+    <div class="acc-toggle" id="capex-icon">▾</div>
+  </div>
+  <div class="acc-body" id="capex-body">
+    <div class="sub-bar unpaid">
+      <div class="sub-bar-icon">✕</div>
+      <div class="sub-bar-text">
+        <div class="sub-bar-title">Not funded</div>
+        <div class="sub-bar-count" id="cap-unfunded-count">7 investors have not contributed</div>
+      </div>
+      <div class="sub-bar-total" id="cap-unfunded-total">$33,588 remaining</div>
+    </div>
+    <div class="tbl-wrap">
+      <table id="cap-unfunded-table">
+        <thead><tr><th style="width:42%">Investor</th><th>Ownership</th><th>Called</th><th>Contributed</th><th>Remaining</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Ashforth Fountain Street Partners LLC<span class="flag">⚠ also owes fees</span></td><td>23.30%</td><td>$12,459</td><td>$0</td><td style="font-weight:500;color:#c0392b;">$12,459</td><td><span class="pill pill-red">Not funded</span></td></tr>
+          <tr><td>Moore Real Estate Holdings, LLC<span class="flag">⚠ also owes fees</span></td><td>23.30%</td><td>$12,459</td><td>$0</td><td style="font-weight:500;color:#c0392b;">$12,459</td><td><span class="pill pill-red">Not funded</span></td></tr>
+          <tr><td>Pincus Capital Real Assets LLC<span class="flag">⚠ also owes fees</span></td><td>12.72%</td><td>$6,801</td><td>$0</td><td style="font-weight:500;color:#c0392b;">$6,801</td><td><span class="pill pill-red">Not funded</span></td></tr>
+          <tr><td>GMBI, LLC</td><td>2.33%</td><td>$1,245</td><td>$0</td><td style="font-weight:500;color:#c0392b;">$1,245</td><td><span class="pill pill-red">Not funded</span></td></tr>
+          <tr><td>David Edgar Merkel 2011 Trust</td><td>0.58%</td><td>$311</td><td>$0</td><td style="font-weight:500;color:#c0392b;">$311</td><td><span class="pill pill-red">Not funded</span></td></tr>
+          <tr><td>Gabriel Evan Merkel 2011 Trust</td><td>0.58%</td><td>$311</td><td>$0</td><td style="font-weight:500;color:#c0392b;">$311</td><td><span class="pill pill-red">Not funded</span></td></tr>
+          <tr><td>Leo Shanus Merkel 2011 Trust</td><td>0.58%</td><td>$311</td><td>$0</td><td style="font-weight:500;color:#c0392b;">$311</td><td><span class="pill pill-red">Not funded</span></td></tr>
+          <tr class="total-row"><td>TOTAL NOT FUNDED</td><td></td><td>$33,899</td><td>$0</td><td style="color:#c0392b;">$33,588</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sub-bar paid">
+      <div class="sub-bar-icon">✓</div>
+      <div class="sub-bar-text">
+        <div class="sub-bar-title">Funded</div>
+        <div class="sub-bar-count" id="cap-funded-count">8 investors have fully contributed</div>
+      </div>
+      <div class="sub-bar-total" id="cap-funded-total">$14,901 collected</div>
+    </div>
+    <div class="tbl-wrap">
+      <table id="cap-funded-table">
+        <thead><tr><th style="width:42%">Investor</th><th>Ownership</th><th>Called</th><th>Contributed</th><th>Settled</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>ABJS LLC</td><td>4.04%</td><td>$2,157</td><td>$2,157</td><td>100%</td><td><span class="pill pill-green">Funded</span></td></tr>
+          <tr><td>BedRock Fountain Street Manager</td><td>2.33%</td><td>$1,245</td><td>$1,245</td><td>100%</td><td><span class="pill pill-green">Funded</span></td></tr>
+          <tr><td>Bradley R Kent / Kent Family Trust</td><td>2.91%</td><td>$1,557</td><td>$1,557</td><td>100%</td><td><span class="pill pill-green">Funded</span></td></tr>
+          <tr><td>Dominic P. and Kathleen DeMarco</td><td>1.17%</td><td>$622</td><td>$622</td><td>100%</td><td><span class="pill pill-green">Funded</span></td></tr>
+          <tr><td>Laura S. Faino & Michael S. Faino</td><td>8.74%</td><td>$4,672</td><td>$4,672</td><td>100%</td><td><span class="pill pill-green">Funded</span></td></tr>
+          <tr><td>Martin and Sylva Surabian</td><td>1.75%</td><td>$934</td><td>$934</td><td>100%</td><td><span class="pill pill-green">Funded</span></td></tr>
+          <tr><td>Robert A. Samit Family Trust</td><td>4.04%</td><td>$2,157</td><td>$2,157</td><td>100%</td><td><span class="pill pill-green">Funded</span></td></tr>
+          <tr><td>Seaver Family Trust Dated 10/7/93</td><td>2.91%</td><td>$1,557</td><td>$1,557</td><td>100%</td><td><span class="pill pill-green">Funded</span></td></tr>
+          <tr class="total-row"><td>TOTAL FUNDED</td><td></td><td>$14,901</td><td>$14,901</td><td>100%</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- PROPERTY INCOME ACCORDION -->
+<div class="accordion">
+  <div class="acc-header" onclick="toggle('props')">
+    <div class="acc-summary">
+      <div class="acc-title">Property Income — Jan–Apr 2026</div>
+      <div class="acc-stat"><div class="acc-stat-label">April income</div><div class="acc-stat-value" id="acc-props-april">$169,115</div></div>
+      <div class="acc-stat"><div class="acc-stat-label">YTD income</div><div class="acc-stat-value green" id="acc-props-ytd">$751,892</div></div>
+      <div class="acc-stat"><div class="acc-stat-label">Properties</div><div class="acc-stat-value" id="acc-props-count">11</div></div>
+    </div>
+    <div class="acc-toggle" id="props-icon">▾</div>
+  </div>
+  <div class="acc-body" id="props-body">
+    <div class="tbl-wrap">
+      <table id="props-table">
+        <thead><tr><th style="width:35%">Property</th><th>Apr 2026</th><th>YTD Income</th><th>YTD share</th></tr></thead>
+        <tbody>
+          <tr><td>UA Astoria</td><td class="apr-val">$75,000</td><td style="font-weight:500;">$375,000</td><td><span class="pct">49.9%</span><div class="bar-track"><div class="bar-fill" style="width:49.9%"></div></div></td></tr>
+          <tr><td>Framingham 2</td><td class="apr-val">$7,000</td><td style="font-weight:500;">$122,500</td><td><span class="pct">16.3%</span><div class="bar-track"><div class="bar-fill" style="width:16.3%"></div></div></td></tr>
+          <tr><td>Portchester</td><td class="apr-val">—</td><td style="font-weight:500;">$105,507</td><td><span class="pct">14.0%</span><div class="bar-track"><div class="bar-fill" style="width:14.0%"></div></div></td></tr>
+          <tr><td>5 Washington Square</td><td class="apr-val">$52,753</td><td style="font-weight:500;">$52,753</td><td><span class="pct">7.0%</span><div class="bar-track"><div class="bar-fill" style="width:7.0%"></div></div></td></tr>
+          <tr><td>Caton</td><td class="apr-val">$19,256</td><td style="font-weight:500;">$19,256</td><td><span class="pct">2.6%</span><div class="bar-track"><div class="bar-fill" style="width:2.6%"></div></div></td></tr>
+          <tr><td>New Canaan</td><td class="apr-val">$4,292</td><td style="font-weight:500;">$17,042</td><td><span class="pct">2.3%</span><div class="bar-track"><div class="bar-fill" style="width:2.3%"></div></div></td></tr>
+          <tr><td>BCD</td><td class="apr-val">—</td><td style="font-weight:500;">$16,229</td><td><span class="pct">2.2%</span><div class="bar-track"><div class="bar-fill" style="width:2.2%"></div></div></td></tr>
+          <tr><td>180 Franklin</td><td class="apr-val">—</td><td style="font-weight:500;">$13,437</td><td><span class="pct">1.8%</span><div class="bar-track"><div class="bar-fill" style="width:1.8%"></div></div></td></tr>
+          <tr><td>Pierrepont</td><td class="apr-val">—</td><td style="font-weight:500;">$12,661</td><td><span class="pct">1.7%</span><div class="bar-track"><div class="bar-fill" style="width:1.7%"></div></div></td></tr>
+          <tr><td>2144 Cali</td><td class="apr-val">$2,231</td><td style="font-weight:500;">$8,925</td><td><span class="pct">1.2%</span><div class="bar-track"><div class="bar-fill" style="width:1.2%"></div></div></td></tr>
+          <tr><td>Flatbush</td><td class="apr-val">$8,583</td><td style="font-weight:500;">$8,583</td><td><span class="pct">1.1%</span><div class="bar-track"><div class="bar-fill" style="width:1.1%"></div></div></td></tr>
+          <tr class="total-row"><td>TOTAL</td><td>$169,115</td><td>$751,892</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM: ACTIONS + NOTES -->
+<div class="bottom-grid">
+  <div class="bottom-col">
+    <div class="bottom-col-header">
+      <div class="bottom-col-header-icon actions-icon">→</div>
+      <div>
+        <div class="bottom-col-title">Recommended Actions</div>
+        <div class="bottom-col-subtitle">Priority items for this week</div>
+      </div>
+    </div>
+    <div class="item-list" id="actions-list"></div>
+    <div style="padding: 0 16px;">
+      <button class="add-btn" onclick="addItem('actions')">+ Add action</button>
+    </div>
+    <div class="saved-indicator" id="actions-saved"></div>
+  </div>
+  <div class="bottom-col">
+    <div class="bottom-col-header">
+      <div class="bottom-col-header-icon notes-icon">≡</div>
+      <div>
+        <div class="bottom-col-title">Weekly Notes</div>
+        <div class="bottom-col-subtitle">Context and updates from the team</div>
+      </div>
+    </div>
+    <div class="item-list" id="notes-list"></div>
+    <div style="padding: 0 16px;">
+      <button class="add-btn" onclick="addItem('notes')">+ Add note</button>
+    </div>
+    <div class="saved-indicator" id="notes-saved"></div>
+  </div>
+</div>
+
+<script>
+  // ─── Accordion ───────────────────────────────────────────────
+  function toggle(id) {
+    const body = document.getElementById(id + '-body');
+    const icon = document.getElementById(id + '-icon');
+    const isOpen = body.classList.contains('open');
+    body.classList.toggle('open', !isOpen);
+    icon.classList.toggle('open', !isOpen);
+  }
+
+  // ─── Notes / Actions ─────────────────────────────────────────
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }
+
+  function showSaved(section) {
+    const el = document.getElementById(section + '-saved');
+    el.textContent = 'Changes saved';
+    setTimeout(() => el.textContent = '', 2000);
+  }
+
+  function addItem(section, value = '') {
+    const list = document.getElementById(section + '-list');
+    const index = list.children.length + 1;
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML = `
+      <span class="item-num">${index}.</span>
+      <textarea class="item-input" rows="1" placeholder="Type here...">${value}</textarea>
+      <button class="item-delete" onclick="removeItem(this, '${section}')" aria-label="Remove item">✕</button>
+    `;
+    list.appendChild(row);
+    const ta = row.querySelector('textarea');
+    autoResize(ta);
+    ta.addEventListener('input', () => { autoResize(ta); showSaved(section); renumber(section); });
+    if (!value) ta.focus();
+  }
+
+  function removeItem(btn, section) {
+    btn.closest('.item-row').remove();
+    renumber(section);
+    showSaved(section);
+  }
+
+  function renumber(section) {
+    document.querySelectorAll('#' + section + '-list .item-num')
+      .forEach((el, i) => el.textContent = (i + 1) + '.');
+  }
+
+  // Default starting content — replace with server-persisted values when backend is ready
+  const defaults = {
+    actions: [
+      'Send fee reminders to Moore Real Estate Holdings and Flatbush/Feeder investors',
+      'Follow up on Fountain Street capital call — 7 investors still unfunded',
+      'Verify Pincus Capital Real Assets LLC fee status against QBO'
+    ],
+    notes: [
+      'Moore RE and Pincus owe on both fees and capital call — escalate if no response by Friday',
+      'Fountain Street call was due 5/1 — now overdue for unfunded investors',
+      'QBO cash position confirmed at $205,927 as of last reconciliation'
+    ]
+  };
+
+  defaults.actions.forEach(v => addItem('actions', v));
+  defaults.notes.forEach(v => addItem('notes', v));
+</script>
+</body>
+</html>
